@@ -1,0 +1,465 @@
+---
+import { Icon } from 'astro-icon/components';
+import { profile } from '../config';
+
+interface Props {
+    username?: string;
+}
+
+const { username = profile.github } = Astro.props;
+const profileUrl = `https://github.com/${username}`;
+---
+
+<section
+    class="github-chart"
+    aria-label="GitHub Contributions"
+    data-username={username}
+>
+    <div class="chart-header">
+        <div class="chart-title">
+            <Icon name="simple-icons:github" class="chart-icon" />
+            <span>Contributions</span>
+        </div>
+        <a
+            href={profileUrl}
+            target="_blank"
+            rel="noopener noreferrer"
+            class="btn_label text_label_thin textcolor_tag"
+        >
+            @{username}
+        </a>
+    </div>
+
+    <div class="chart-card">
+        <div class="chart-scroll">
+            <div class="chart-canvas" data-chart-canvas>
+                <div class="chart-skeleton" aria-hidden="true"></div>
+            </div>
+        </div>
+
+        <div class="chart-footer">
+            <span class="chart-total text_label_thin textcolor_tag" data-chart-total>
+                Loading contributions...
+            </span>
+            <div class="chart-legend text_label_thin textcolor_tag" aria-hidden="true">
+                <span>Less</span>
+                <span class="cell level-0"></span>
+                <span class="cell level-1"></span>
+                <span class="cell level-2"></span>
+                <span class="cell level-3"></span>
+                <span class="cell level-4"></span>
+                <span>More</span>
+            </div>
+        </div>
+
+        <div class="chart-tooltip" role="tooltip" hidden data-chart-tooltip></div>
+    </div>
+</section>
+
+<script>
+    interface ContributionDay {
+        date: string;
+        count: number;
+        level: 0 | 1 | 2 | 3 | 4;
+    }
+
+    interface ContributionResponse {
+        total?: Record<string, number>;
+        contributions?: ContributionDay[];
+    }
+
+    const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+    const CACHE_TTL_MS = 15 * 60 * 1000;
+
+    function getCached(key: string): ContributionResponse | null {
+        try {
+            const raw = sessionStorage.getItem(key);
+            if (!raw) return null;
+            const parsed = JSON.parse(raw) as { ts: number; data: ContributionResponse };
+            if (Date.now() - parsed.ts > CACHE_TTL_MS) return null;
+            return parsed.data;
+        } catch {
+            return null;
+        }
+    }
+
+    function setCached(key: string, data: ContributionResponse) {
+        try {
+            sessionStorage.setItem(key, JSON.stringify({ ts: Date.now(), data }));
+        } catch {
+            // Ignore storage quota or privacy mode errors.
+        }
+    }
+
+    function parseUtcDate(dateStr: string) {
+        const [y, m, d] = dateStr.split('-').map(Number);
+        return new Date(Date.UTC(y, m - 1, d));
+    }
+
+    function formatTooltipText(day: ContributionDay) {
+        const countLabel =
+            day.count === 0
+                ? 'No contributions'
+                : `${day.count} contribution${day.count === 1 ? '' : 's'}`;
+        return `${countLabel} on ${day.date}`;
+    }
+
+    function renderGraph(
+        canvas: HTMLElement,
+        totalEl: HTMLElement,
+        data: ContributionResponse
+    ) {
+        const contributions = data.contributions ?? [];
+        if (contributions.length === 0) {
+            totalEl.textContent = 'No contribution data available.';
+            canvas.innerHTML = '';
+            return;
+        }
+
+        const firstDate = parseUtcDate(contributions[0].date);
+        const leadingPad = firstDate.getUTCDay();
+        const totalSlots = leadingPad + contributions.length;
+        const totalWeeks = Math.ceil(totalSlots / 7);
+
+        // Compute month label column indices from the first day of each month (or initial week).
+        const monthPositions: Array<{ label: string; col: number }> = [];
+        let lastCol = -3;
+        contributions.forEach((day, idx) => {
+            const dt = parseUtcDate(day.date);
+            const col = Math.floor((leadingPad + idx) / 7);
+            const isFirstOfMonth = dt.getUTCDate() === 1;
+            const isInitial = idx === 0 && dt.getUTCDate() <= 14;
+            if ((isFirstOfMonth || isInitial) && col - lastCol >= 3) {
+                monthPositions.push({
+                    label: MONTHS[dt.getUTCMonth()],
+                    col,
+                });
+                lastCol = col;
+            }
+        });
+
+        const monthRow = document.createElement('div');
+        monthRow.className = 'months-row';
+        monthRow.style.gridTemplateColumns = `repeat(${totalWeeks}, minmax(10px, 1fr))`;
+        for (const { label, col } of monthPositions) {
+            const span = document.createElement('span');
+            span.className = 'month-label';
+            span.textContent = label;
+            span.style.gridColumn = String(col + 1);
+            monthRow.appendChild(span);
+        }
+
+        const body = document.createElement('div');
+        body.className = 'calendar-body';
+
+        const weekdays = document.createElement('div');
+        weekdays.className = 'weekdays-col';
+        for (const [row, label] of [
+            [2, 'Mon'],
+            [4, 'Wed'],
+            [6, 'Fri'],
+        ] as const) {
+            const span = document.createElement('span');
+            span.className = 'weekday-label';
+            span.textContent = label;
+            span.style.gridRow = String(row);
+            weekdays.appendChild(span);
+        }
+
+        const grid = document.createElement('div');
+        grid.className = 'cells-grid';
+        grid.style.gridTemplateColumns = `repeat(${totalWeeks}, minmax(10px, 1fr))`;
+
+        for (let i = 0; i < leadingPad; i++) {
+            const pad = document.createElement('span');
+            pad.className = 'cell-pad';
+            pad.setAttribute('aria-hidden', 'true');
+            grid.appendChild(pad);
+        }
+
+        for (const day of contributions) {
+            const cell = document.createElement('span');
+            cell.className = `cell level-${day.level}`;
+            cell.dataset.tip = formatTooltipText(day);
+            cell.setAttribute('aria-label', cell.dataset.tip);
+            grid.appendChild(cell);
+        }
+
+        body.append(weekdays, grid);
+        canvas.replaceChildren(monthRow, body);
+
+        const lastYearTotal =
+            data.total?.lastYear ??
+            contributions.reduce((sum, item) => sum + item.count, 0);
+        totalEl.textContent = `${lastYearTotal.toLocaleString('en-US')} contributions in the last year`;
+    }
+
+    function bindTooltip(card: HTMLElement, tooltip: HTMLElement) {
+        let activeCell: HTMLElement | null = null;
+
+        function positionTooltip(cell: HTMLElement) {
+            const cardRect = card.getBoundingClientRect();
+            const cellRect = cell.getBoundingClientRect();
+            const centerX = cellRect.left - cardRect.left + cellRect.width / 2;
+            const topY = cellRect.top - cardRect.top - 8;
+
+            tooltip.textContent = cell.dataset.tip ?? '';
+            tooltip.hidden = false;
+
+            const halfTip = tooltip.offsetWidth / 2;
+            const minX = halfTip + 8;
+            const maxX = Math.max(minX, cardRect.width - halfTip - 8);
+            const clampedX = Math.min(Math.max(centerX, minX), maxX);
+
+            tooltip.style.left = `${clampedX}px`;
+            tooltip.style.top = `${topY}px`;
+        }
+
+        card.addEventListener('pointerover', (e) => {
+            const cell = (e.target as HTMLElement).closest<HTMLElement>('.cells-grid .cell');
+            if (!cell || !cell.dataset.tip) return;
+            activeCell = cell;
+            positionTooltip(cell);
+        });
+
+        card.addEventListener('pointerout', (e) => {
+            if (!activeCell) return;
+            const related = e.relatedTarget as HTMLElement | null;
+            if (related && activeCell.contains(related)) return;
+            activeCell = null;
+            tooltip.hidden = true;
+        });
+    }
+
+    async function initCharts() {
+        const sections = document.querySelectorAll<HTMLElement>('.github-chart');
+        for (const section of sections) {
+            const username = section.dataset.username;
+            const canvas = section.querySelector<HTMLElement>('[data-chart-canvas]');
+            const totalEl = section.querySelector<HTMLElement>('[data-chart-total]');
+            const card = section.querySelector<HTMLElement>('.chart-card');
+            const tooltip = section.querySelector<HTMLElement>('[data-chart-tooltip]');
+            if (!username || !canvas || !totalEl || !card || !tooltip) continue;
+
+            bindTooltip(card, tooltip);
+
+            const cacheKey = `gh-contrib:${username}:v4`;
+            const cached = getCached(cacheKey);
+            if (cached) {
+                renderGraph(canvas, totalEl, cached);
+                continue;
+            }
+
+            try {
+                const res = await fetch(
+                    `https://github-contributions-api.jogruber.de/v4/${encodeURIComponent(username)}?y=last`
+                );
+                if (!res.ok) throw new Error(`HTTP ${res.status}`);
+                const data = (await res.json()) as ContributionResponse;
+                setCached(cacheKey, data);
+                renderGraph(canvas, totalEl, data);
+            } catch {
+                canvas.innerHTML = `<div class="chart-fallback text_label textcolor_tag">Unable to load contribution graph right now. <a href="https://github.com/${encodeURIComponent(username)}" target="_blank" rel="noopener noreferrer" class="btn_label">View on GitHub</a></div>`;
+                totalEl.textContent = 'Unavailable';
+            }
+        }
+    }
+
+    initCharts();
+</script>
+
+<style>
+    .github-chart {
+        margin-top: 2rem;
+    }
+
+    .chart-header {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        margin-bottom: 0.75rem;
+        padding: 0 0.2rem;
+    }
+
+    .chart-title {
+        display: flex;
+        align-items: center;
+        gap: 0.5rem;
+        color: var(--text);
+        font-size: 1rem;
+        font-weight: 600;
+    }
+
+    .chart-icon {
+        width: 1rem;
+        height: 1rem;
+        color: var(--brand);
+    }
+
+    .chart-card {
+        position: relative;
+        width: 100%;
+        padding: 1.2rem;
+        background: var(--foreground);
+        border-radius: var(--radius);
+        border: 1px solid rgb(36, 50, 62);
+        transition: border-color 0.2s ease;
+    }
+
+    .chart-card:hover {
+        border-color: var(--brand);
+    }
+
+    .chart-scroll {
+        width: 100%;
+        overflow-x: auto;
+        padding-bottom: 0.25rem;
+    }
+
+    .chart-canvas {
+        min-width: 660px;
+    }
+
+    .chart-skeleton {
+        width: 100%;
+        height: 112px;
+        border-radius: 0.6rem;
+        background: linear-gradient(
+            90deg,
+            rgb(29, 38, 47) 25%,
+            rgb(36, 48, 59) 50%,
+            rgb(29, 38, 47) 75%
+        );
+        background-size: 200% 100%;
+        animation: chart-shimmer 1.4s infinite linear;
+    }
+
+    @keyframes chart-shimmer {
+        from { background-position: 200% 0; }
+        to { background-position: -200% 0; }
+    }
+
+    .chart-footer {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 1rem;
+        margin-top: 0.75rem;
+        flex-wrap: wrap;
+    }
+
+    .chart-legend {
+        display: flex;
+        align-items: center;
+        gap: 4px;
+    }
+
+    .chart-legend .cell {
+        width: 11px;
+        height: 11px;
+    }
+
+    .chart-tooltip {
+        position: absolute;
+        transform: translate(-50%, -100%);
+        padding: 0.35rem 0.6rem;
+        border-radius: 0.45rem;
+        background: var(--background);
+        border: 1px solid rgb(36, 50, 62);
+        color: var(--text);
+        font-size: 0.72rem;
+        white-space: nowrap;
+        pointer-events: none;
+        box-shadow: 0 6px 18px rgba(0, 0, 0, 0.45);
+        z-index: 10;
+    }
+
+    .github-chart :global(.months-row) {
+        display: grid;
+        gap: 3px;
+        margin-left: 2rem;
+        margin-bottom: 0.35rem;
+        font-size: 0.68rem;
+        color: var(--text_tag);
+        line-height: 1;
+    }
+
+    .github-chart :global(.month-label) {
+        white-space: nowrap;
+    }
+
+    .github-chart :global(.calendar-body) {
+        display: grid;
+        grid-template-columns: 1.65rem 1fr;
+        gap: 0.35rem;
+        align-items: stretch;
+    }
+
+    .github-chart :global(.weekdays-col) {
+        display: grid;
+        grid-template-rows: repeat(7, 1fr);
+        gap: 3px;
+        font-size: 0.65rem;
+        color: var(--text_tag);
+        align-items: center;
+    }
+
+    .github-chart :global(.weekday-label) {
+        line-height: 1;
+    }
+
+    .github-chart :global(.cells-grid) {
+        display: grid;
+        grid-auto-flow: column;
+        grid-template-rows: repeat(7, 1fr);
+        gap: 3px;
+    }
+
+    .github-chart :global(.cell),
+    .github-chart :global(.cell-pad) {
+        display: block;
+        width: 100%;
+        aspect-ratio: 1;
+        border-radius: 2px;
+    }
+
+    .github-chart :global(.cells-grid .cell) {
+        transition: transform 0.12s ease, outline-color 0.12s ease;
+    }
+
+    .github-chart :global(.cells-grid .cell:hover) {
+        outline: 1px solid var(--text);
+        outline-offset: -1px;
+    }
+
+    .github-chart :global(.level-0) {
+        background: #212a34;
+        box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.04);
+    }
+
+    .github-chart :global(.level-1) {
+        background: color-mix(in srgb, var(--brand) 28%, #1e2731);
+    }
+
+    .github-chart :global(.level-2) {
+        background: color-mix(in srgb, var(--brand) 52%, #1e2731);
+    }
+
+    .github-chart :global(.level-3) {
+        background: color-mix(in srgb, var(--brand) 76%, #1e2731);
+    }
+
+    .github-chart :global(.level-4) {
+        background: var(--brand);
+    }
+
+    .github-chart :global(.chart-fallback) {
+        padding: 1.5rem 0;
+        text-align: center;
+    }
+
+    .github-chart :global(.chart-fallback a) {
+        color: var(--brand);
+        margin-left: 0.25rem;
+    }
+</style>
