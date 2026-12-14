@@ -11,7 +11,6 @@ title: 🧑‍💻 About
 
 ### 💡 Research Interests
 
-- C/C++ Developer
 - Compilers
 - Operating Systems
 - Database Systems
