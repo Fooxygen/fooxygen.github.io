@@ -2,7 +2,20 @@
 title: 🧑‍💻 About
 ---
 
-- Computer Science Student, Tianjin University of Technology
+## 🎓 Education
+
+- **B.Eng. Student, 2024-Present**  
+  **Tianjin University of Technology**, Tianjin, China  
+  *School of Computer Science and Engineering*  
+  *Computer Science*
+
+## 💡 Research Interests
+
 - C/C++ Developer
-- Research: Compilers, Database Systems
-- Explored: HarmonyOS Applications, Computer Graphics
+- Compilers
+- Operating Systems
+- Database Systems
+
+## ⌨️ Languages
+
+- C/C++
