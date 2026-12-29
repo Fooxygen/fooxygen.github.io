@@ -2,6 +2,8 @@
 :root {
     --background: #090e13;
     --foreground: #181e24;
+    --foreground_light: #1f2831;
+    --foreground_lighter: #26323c;
     --brand:      #43b8fc;
     --brand_dark: #1ca0f866;
     --text:       #f0f6fc;
@@ -90,6 +92,12 @@ html, body {
 }
 .btn_circle.active {
     border: 2px solid var(--brand);
+}
+.btn_circle_thin {
+    background: var(--foreground_light);
+}
+.btn_circle_ultrathin {
+    background: var(--foreground_lighter);
 }
 .btn_circle:not(:disabled):hover {
     cursor: pointer;
