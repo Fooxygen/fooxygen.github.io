@@ -252,7 +252,8 @@ const blogs = (await getCollection('blogs'))
 
     function updateTriggerUI() {
         if (rangeStart && rangeEnd) {
-            dateValue.textContent = `${rangeStart} 至 ${rangeEnd}`;
+            dateValue.textContent =
+                rangeStart === rangeEnd ? rangeStart : `${rangeStart} 至 ${rangeEnd}`;
             dateClear.hidden = false;
         } else if (rangeStart) {
             dateValue.textContent = '选择结束日期…';
@@ -301,11 +302,21 @@ const blogs = (await getCollection('blogs'))
         datePanel.style.left = `${shift}px`;
     }
 
+    let closeTimer: number | undefined;
+
     function openPanel() {
+        if (closeTimer !== undefined) {
+            clearTimeout(closeTimer);
+            closeTimer = undefined;
+        }
+        datePanel.classList.remove('is_closing');
         datePanel.hidden = false;
         dateTrigger.setAttribute('aria-expanded', 'true');
         renderCalendars();
         positionPanel();
+        datePanel.classList.remove('is_open');
+        void datePanel.offsetWidth;
+        datePanel.classList.add('is_open');
     }
 
     window.addEventListener('resize', () => {
@@ -313,12 +324,19 @@ const blogs = (await getCollection('blogs'))
     });
 
     function closePanel() {
-        datePanel.hidden = true;
+        if (datePanel.hidden || datePanel.classList.contains('is_closing')) return;
+        datePanel.classList.remove('is_open');
+        datePanel.classList.add('is_closing');
         dateTrigger.setAttribute('aria-expanded', 'false');
+        closeTimer = window.setTimeout(() => {
+            datePanel.hidden = true;
+            datePanel.classList.remove('is_closing');
+            closeTimer = undefined;
+        }, 250);
     }
 
     dateTrigger.addEventListener('click', () => {
-        if (datePanel.hidden) openPanel();
+        if (datePanel.hidden || datePanel.classList.contains('is_closing')) openPanel();
         else closePanel();
     });
 
@@ -458,6 +476,39 @@ const blogs = (await getCollection('blogs'))
     .date_panel[hidden] {
         display: none;
     }
+    .date_panel.is_open {
+        animation: date-panel-open 420ms cubic-bezier(0.16, 1, 0.3, 1) both;
+    }
+    .date_panel.is_closing {
+        animation: date-panel-close 240ms cubic-bezier(0.4, 0, 0.2, 1) both;
+        pointer-events: none;
+    }
+    @keyframes date-panel-open {
+        from {
+            opacity: 0;
+            transform: translateY(-1.9rem);
+        }
+        to {
+            opacity: 1;
+            transform: translateY(0);
+        }
+    }
+    @keyframes date-panel-close {
+        from {
+            opacity: 1;
+            transform: translateY(0);
+        }
+        to {
+            opacity: 0;
+            transform: translateY(-1.9rem);
+        }
+    }
+    @media (prefers-reduced-motion: reduce) {
+        .date_panel.is_open,
+        .date_panel.is_closing {
+            animation: none;
+        }
+    }
 
     .date_close {
         position: absolute;
@@ -557,6 +608,7 @@ const blogs = (await getCollection('blogs'))
         align-items: center;
         justify-content: center;
         border-radius: 50%;
+        transition: background 0.2s ease, box-shadow 0.2s ease;
     }
 
     .date_months :global(.day.outside) {
@@ -599,6 +651,9 @@ const blogs = (await getCollection('blogs'))
 
     .date_months :global(.day:not(:disabled):hover span) {
         background: color-mix(in srgb, var(--brand) 25%, transparent);
+        box-shadow:
+            0 0 0 1px color-mix(in srgb, var(--brand) 30%, transparent),
+            0 0 12px 2px color-mix(in srgb, var(--brand) 50%, transparent);
     }
     .date_months :global(.day.is_start:not(:disabled):hover span),
     .date_months :global(.day.is_end:not(:disabled):hover span),
