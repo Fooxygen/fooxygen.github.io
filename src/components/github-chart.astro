@@ -87,7 +87,6 @@ const profileUrl = `https://github.com/${username}`;
         try {
             sessionStorage.setItem(key, JSON.stringify({ ts: Date.now(), data }));
         } catch {
-            // Ignore storage quota or privacy mode errors.
         }
     }
 
@@ -121,7 +120,6 @@ const profileUrl = `https://github.com/${username}`;
         const totalSlots = leadingPad + contributions.length;
         const totalWeeks = Math.ceil(totalSlots / 7);
 
-        // Compute month label column indices from the first day of each month (or initial week).
         const monthPositions: Array<{ label: string; col: number }> = [];
         let lastCol = -3;
         contributions.forEach((day, idx) => {
@@ -424,7 +422,7 @@ const profileUrl = `https://github.com/${username}`;
     }
 
     .github-chart :global(.cells-grid .cell) {
-        transition: transform 0.12s ease, outline-color 0.12s ease;
+        transition: outline-color 0.12s ease;
     }
 
     .github-chart :global(.cells-grid .cell:hover) {

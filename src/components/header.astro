@@ -1,5 +1,5 @@
 ---
-import { Icon }  from 'astro-icon/components';
+import { Icon } from 'astro-icon/components';
 ---
 
 <header>
@@ -44,7 +44,6 @@ import { Icon }  from 'astro-icon/components';
         padding: 0;
     }
 
-    /* Progressive backdrop blur: 12 overlapping layers, radius decreases from the top of the bar to the bottom until it fades out completely */
     .backdrop {
         position: absolute;
         inset: 0;
@@ -165,13 +164,8 @@ import { Icon }  from 'astro-icon/components';
         justify-content: flex-start;
     }
 
-    .group_external_elem {
-        display: flex;
-        align-items: center;
-        justify-content: center;
-    }
-
     .brand {
         color: var(--brand);
+        font-family: "Geom", sans-serif;
     }
 </style>

@@ -70,7 +70,7 @@ const blogs = (await getCollection('blogs'))
         <nav class="lists_row" id="pager">
             <button class="btn_circle" data-page="first" aria-label="第一页"><Icon name="lucide:chevrons-left" /></button>
             <button class="btn_circle" data-page="prev" aria-label="上一页"><Icon name="lucide:chevron-left" /></button>
-            <div    class="lists_row" id="page_idxs"></div>
+            <div class="lists_row" id="page_idxs"></div>
             <button class="btn_circle" data-page="next" aria-label="下一页"><Icon name="lucide:chevron-right" /></button>
             <button class="btn_circle" data-page="last" aria-label="最后一页"><Icon name="lucide:chevrons-right" /></button>
         </nav>
@@ -81,8 +81,7 @@ const blogs = (await getCollection('blogs'))
 <script>
     const CARDS_PER_PAGE = 5;
 
-    /* ---------- Pagination & filtering ---------- */
-    const pages        = document.getElementById('page_idxs')!;
+    const pageIndexes  = document.getElementById('page_idxs')!;
     const pager        = document.getElementById('pager')!;
     const emptyState   = document.getElementById('empty_state')!;
     const allCards     = Array.from(document.querySelectorAll<HTMLElement>('.card'));
@@ -112,7 +111,7 @@ const blogs = (await getCollection('blogs'))
             .slice(current * CARDS_PER_PAGE, (current + 1) * CARDS_PER_PAGE)
             .forEach((card) => { card.style.display = ''; });
 
-        pages.innerHTML = Array.from({ length: totalPages }, (_, i) =>
+        pageIndexes.innerHTML = Array.from({ length: totalPages }, (_, i) =>
             `<button class="btn_circle btn_page ${current === i ? 'active' : ''}" data-index="${i}">${i + 1}</button>`
         ).join('');
 
@@ -125,7 +124,7 @@ const blogs = (await getCollection('blogs'))
             .forEach((b) => (b.disabled = current === totalPages - 1));
     }
 
-    pages.addEventListener('click', (e) => {
+    pageIndexes.addEventListener('click', (e) => {
         const btn = (e.target as HTMLElement).closest<HTMLButtonElement>('.btn_page');
         if (!btn) return;
         current = Number(btn.dataset.index);
@@ -143,7 +142,6 @@ const blogs = (await getCollection('blogs'))
         })
     );
 
-    /* ---------- Date range picker ---------- */
     const dateField   = document.getElementById('date_field')!;
     const dateTrigger = document.getElementById('date_trigger')!;
     const dateValue   = document.getElementById('date_value')!;
@@ -354,7 +352,6 @@ const blogs = (await getCollection('blogs'))
 
     document.addEventListener('click', (e) => {
         if (datePanel.hidden) return;
-        // use composedPath because re-rendering the calendar detaches the clicked day from the DOM
         if (!e.composedPath().includes(dateField)) closePanel();
     });
 
@@ -380,7 +377,6 @@ const blogs = (await getCollection('blogs'))
         width: 100%;
     }
 
-    /* Filters */
     .filters {
         width: 100%;
         display: flex;
@@ -447,7 +443,6 @@ const blogs = (await getCollection('blogs'))
         justify-content: center;
     }
 
-    /* Date range panel */
     .date_panel {
         position: absolute;
         top: calc(100% + 0.6rem);
@@ -575,7 +570,6 @@ const blogs = (await getCollection('blogs'))
         background: color-mix(in srgb, var(--brand) 14%, transparent);
     }
 
-    /* Range ends: semicircle on the outer side, flat edge facing the rest of the range */
     .date_months :global(.day.is_start) {
         border-radius: 0.9rem 0 0 0.9rem;
     }
@@ -620,7 +614,6 @@ const blogs = (await getCollection('blogs'))
         opacity: 0.15;
     }
 
-    /* Cards */
     .card {
         width: 100%;
         display: block;
@@ -628,11 +621,11 @@ const blogs = (await getCollection('blogs'))
         background: var(--foreground);
         border-radius: var(--radius);
         border: 1px solid transparent;
-        
+
         transition: border-color 0.2s ease;
     }
     .card:hover { border-color: var(--brand); }
-    
+
     .card maintitle {
         display: block;
         margin: 0 0 0.4rem;

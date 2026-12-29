@@ -1,4 +1,12 @@
 
+@font-face {
+    font-family: "Geom";
+    src: url("../assets/fonts/geom/Geom-VariableFont_wght.ttf") format("truetype");
+    font-weight: 300 900;
+    font-style: normal;
+    font-display: swap;
+}
+
 :root {
     --background: #090e13;
     --foreground: #181e24;
@@ -10,7 +18,6 @@
     --text_tag:   #c2c4c6;
 
     --radius:        1.25rem;
-    --radius_bottom: 0 0 1.25rem 1.25rem;
     --content_width: 72rem;
 }
 
@@ -46,7 +53,6 @@ html, body {
     background: var(--background);
 }
 
-/*  Grid  */
 .brace {
     width: 100%;
 }
@@ -77,7 +83,6 @@ html, body {
     box-shadow: 0 6px 6px rgba(36, 50, 62, 0.4);
 }
 
-/*  Button  */
 .btn_circle {
     width: 2rem;
     aspect-ratio: 1;
@@ -120,7 +125,6 @@ html, body {
     color: var(--brand);
 }
 
-/*  Text  */
 h1 { color: var(--text); font-size: 2rem;     font-weight: 700; line-height: 1.2; letter-spacing: -0.02em; }
 h2 { color: var(--text); font-size: 1.5rem;   font-weight: 700; line-height: 1.3; letter-spacing: -0.01em; }
 h3 { color: var(--text); font-size: 1.25rem;  font-weight: 600; line-height: 1.4; }
@@ -130,12 +134,6 @@ h4 { color: var(--text); font-size: 1.125rem; font-weight: 600; line-height: 1.5
     color: var(--text);
     font-size: 1.25rem;
     font-weight: 700;
-    line-height: 2.0;
-}
-.text_label_thick {
-    color: var(--text);
-    font-size: 0.9rem;
-    font-weight: 600;
     line-height: 2.0;
 }
 .text_label {
@@ -154,6 +152,5 @@ h4 { color: var(--text); font-size: 1.125rem; font-weight: 600; line-height: 1.5
     font-weight: 300;
 }
 
-/*  Text Color  */
 .textcolor     { color: var(--text); }
 .textcolor_tag { color: var(--text_tag); }

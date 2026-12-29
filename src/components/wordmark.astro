@@ -1,19 +1,8 @@
----
----
-
 <section class="wordmark" aria-label="Fooxygen">
     <canvas id="wordmark-canvas" aria-hidden="true"></canvas>
 </section>
 
 <style>
-    @font-face {
-        font-family: "Geom";
-        src: url("../assets/fonts/geom/Geom-VariableFont_wght.ttf") format("truetype");
-        font-weight: 300 900;
-        font-style: normal;
-        font-display: swap;
-    }
-
     .wordmark {
         position: relative;
         width: min(var(--content_width), calc(100% - 2rem));
@@ -336,9 +325,7 @@
         async function ensureFont() {
             try {
                 await document.fonts.load('700 100px "Geom"');
-            } catch {
-                // Fall back to the system font stack if the webfont cannot load.
-            }
+            } catch {}
             lastWidth = 0;
             lastHeight = 0;
             resize();
