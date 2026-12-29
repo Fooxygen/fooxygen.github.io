@@ -8,6 +8,12 @@ const blogs = (await getCollection('blogs'))
 
 <Layout title="Blogs">
 <blogs>
+    <article class="page_header markdown-body">
+        <header class="meta">
+            <h1 class="maintitle">📝 Blogs</h1>
+        </header>
+    </article>
+
     <div class="lists_column brace">
         {blogs.map((blog) => (
             <a class="card" href={`/blogs/${blog.id}/`}>
@@ -84,6 +90,10 @@ const blogs = (await getCollection('blogs'))
         justify-content: center;
         align-items: center;
         gap: 2rem;
+    }
+
+    .page_header {
+        width: 100%;
     }
 
     .card {
