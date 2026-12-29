@@ -22,7 +22,7 @@ const {
         <meta charset="utf-8" />
         <meta name="viewport" content="width=device-width" />
         <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
-        <title>{title} | Fooxygen's Home</title>
+        <title>{title} | Fooxygen's Space</title>
     </head>
     <body>
         <Header/>
@@ -59,7 +59,7 @@ const {
     }
 
     .container {
-        width: var(--content_width);
+        width: min(var(--content_width), calc(100% - 2rem));
         margin: 0 auto;
     }
 

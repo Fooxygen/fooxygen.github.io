@@ -41,7 +41,7 @@ import { Icon }  from 'astro-icon/components';
         left: 0;
         width: 100%;
         height: 3.4375rem;
-        padding: 0 1.6rem;
+        padding: 0;
     }
 
     /* Progressive backdrop blur: 12 overlapping layers, radius decreases from the top of the bar to the bottom until it fades out completely */
@@ -129,7 +129,7 @@ import { Icon }  from 'astro-icon/components';
     }
 
     .container {
-        width: 90%;
+        width: min(var(--content_width), calc(100% - 2rem));
         height: 100%;
 
         margin: 0 auto;
