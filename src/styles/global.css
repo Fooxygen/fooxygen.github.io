@@ -66,7 +66,7 @@ html, body {
 .tag {
     font-size: 0.7rem;
     font-weight: 500;
-    padding: 0.4rem 0.7rem;
+    padding: 0.3rem 0.6rem;
 
     color: var(--text_tag);
     background: color-mix(in srgb, var(--foreground) 60%, transparent);
@@ -91,7 +91,7 @@ html, body {
 .btn_circle.active {
     border: 2px solid var(--brand);
 }
-.btn_circle:hover {
+.btn_circle:not(:disabled):hover {
     cursor: pointer;
     background: var(--brand);
 }
