@@ -1,5 +1,6 @@
 ---
 import { getCollection } from 'astro:content';
+import { Icon } from 'astro-icon/components';
 import Layout from '../../layouts/basic.astro';
 
 const blogs = (await getCollection('blogs'))
@@ -32,14 +33,18 @@ const blogs = (await getCollection('blogs'))
                 id="date_clear"
                 aria-label="清空日期筛选"
                 hidden
-            >×</button>
+            >
+                <Icon name="lucide:x" />
+            </button>
             <div class="date_panel" id="date_panel" role="dialog" aria-label="选择日期范围" hidden>
                 <button
                     type="button"
                     class="btn_circle btn_circle_ultrathin date_close"
                     id="date_close"
                     aria-label="关闭日期筛选"
-                >×</button>
+                >
+                    <Icon name="lucide:x" />
+                </button>
                 <div class="date_months" id="date_months"></div>
             </div>
         </div>
@@ -63,11 +68,11 @@ const blogs = (await getCollection('blogs'))
 
     {blogs.length > 0 && (
         <nav class="lists_row" id="pager">
-            <button class="btn_circle" data-page="first">«</button>
-            <button class="btn_circle" data-page="prev">‹</button>
+            <button class="btn_circle" data-page="first" aria-label="第一页"><Icon name="lucide:chevrons-left" /></button>
+            <button class="btn_circle" data-page="prev" aria-label="上一页"><Icon name="lucide:chevron-left" /></button>
             <div    class="lists_row" id="page_idxs"></div>
-            <button class="btn_circle" data-page="next">›</button>
-            <button class="btn_circle" data-page="last">»</button>
+            <button class="btn_circle" data-page="next" aria-label="下一页"><Icon name="lucide:chevron-right" /></button>
+            <button class="btn_circle" data-page="last" aria-label="最后一页"><Icon name="lucide:chevrons-right" /></button>
         </nav>
     )}
 </blogs>
@@ -175,6 +180,16 @@ const blogs = (await getCollection('blogs'))
         renderCalendars();
     }
 
+    const NAV_ICON_PATHS: Record<string, string> = {
+        'chevrons-left': '<path d="m11 17-5-5 5-5m7 10-5-5 5-5"/>',
+        'chevron-left': '<path d="m15 18-6-6 6-6"/>',
+        'chevron-right': '<path d="m9 18 6-6-6-6"/>',
+        'chevrons-right': '<path d="m6 17 5-5-5-5m7 10 5-5-5-5"/>',
+    };
+    function navIcon(name: string) {
+        return `<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${NAV_ICON_PATHS[name]}</svg>`;
+    }
+
     function renderMonth(year: number, month: number, side: 'left' | 'right') {
         const first = new Date(year, month, 1);
         const startDay = first.getDay();
@@ -204,16 +219,16 @@ const blogs = (await getCollection('blogs'))
         if (side === 'left') {
             header = `
                 <div class="month_header">
-                    <button type="button" class="btn_circle btn_circle_thin date_nav" data-nav="prev-year" aria-label="上一年">«</button>
-                    <button type="button" class="btn_circle btn_circle_thin date_nav" data-nav="prev-month" aria-label="上一月">‹</button>
+                    <button type="button" class="btn_circle btn_circle_thin date_nav" data-nav="prev-year" aria-label="上一年">${navIcon('chevrons-left')}</button>
+                    <button type="button" class="btn_circle btn_circle_thin date_nav" data-nav="prev-month" aria-label="上一月">${navIcon('chevron-left')}</button>
                     <span class="month_title text_label">${year} 年 ${month + 1} 月</span>
                 </div>`;
         } else {
             header = `
                 <div class="month_header">
                     <span class="month_title text_label">${year} 年 ${month + 1} 月</span>
-                    <button type="button" class="btn_circle btn_circle_thin date_nav" data-nav="next-month" aria-label="下一月"${canGoForward(1) ? '' : ' disabled'}>›</button>
-                    <button type="button" class="btn_circle btn_circle_thin date_nav" data-nav="next-year" aria-label="下一年"${canGoForward(12) ? '' : ' disabled'}>»</button>
+                    <button type="button" class="btn_circle btn_circle_thin date_nav" data-nav="next-month" aria-label="下一月"${canGoForward(1) ? '' : ' disabled'}>${navIcon('chevron-right')}</button>
+                    <button type="button" class="btn_circle btn_circle_thin date_nav" data-nav="next-year" aria-label="下一年"${canGoForward(12) ? '' : ' disabled'}>${navIcon('chevrons-right')}</button>
                 </div>`;
         }
 
@@ -411,6 +426,17 @@ const blogs = (await getCollection('blogs'))
     .date_clear[hidden] {
         display: none;
     }
+    .date_clear :global(svg),
+    .date_close :global(svg) {
+        width: 14px;
+        height: 14px;
+        display: block;
+    }
+    #pager :global(svg) {
+        width: 16px;
+        height: 16px;
+        display: block;
+    }
     .date_clear {
         width: 1.5rem;
         padding: 0;
@@ -456,6 +482,12 @@ const blogs = (await getCollection('blogs'))
         gap: 1.5rem;
         margin-top: 1.5rem;
         overflow-x: auto;
+    }
+
+    .date_months :global(.date_nav svg) {
+        width: 14px;
+        height: 14px;
+        display: block;
     }
 
     .date_months :global(.month) {

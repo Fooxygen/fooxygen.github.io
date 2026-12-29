@@ -81,9 +81,14 @@ html, body {
 .btn_circle {
     width: 2rem;
     aspect-ratio: 1;
+    padding: 0;
     border: none;
     border-radius: 50%;
     background: var(--foreground);
+
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
 
     color: var(--text);
     font-size: 20px;
