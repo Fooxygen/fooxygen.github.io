@@ -17,8 +17,17 @@
     --text:       #f0f6fc;
     --text_tag:   #c2c4c6;
 
-    --radius:        1.25rem;
-    --content_width: 72rem;
+    --radius:         1.25rem;
+    --radius_surface: 1.25rem;
+    --corner_shape:   round;
+    --content_width:  72rem;
+}
+
+@supports (corner-shape: squircle) {
+    :root {
+        --radius_surface: 1.5rem;
+        --corner_shape:   squircle;
+    }
 }
 
 ::-webkit-scrollbar {
@@ -81,6 +90,15 @@ html, body {
     border-radius: var(--radius);
     border: 0.5px solid rgb(36, 50, 62);
     box-shadow: 0 6px 6px rgba(36, 50, 62, 0.4);
+}
+.tag_small {
+    height: 1.5rem;
+    display: inline-flex;
+    align-items: center;
+    padding: 0 0.5rem;
+    font-size: 0.6rem;
+    line-height: 1;
+    box-shadow: 0 3px 4px rgba(36, 50, 62, 0.3);
 }
 
 .btn_circle {

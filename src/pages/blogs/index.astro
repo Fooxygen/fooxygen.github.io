@@ -5,6 +5,18 @@ import Layout from '../../layouts/basic.astro';
 
 const blogs = (await getCollection('blogs'))
     .sort((a, b) => b.data.date.getTime() - a.data.date.getTime());
+
+const allTags = [...new Set(blogs.flatMap((blog) => blog.data.tags ?? []))];
+const groupedTags = new Map<string, string[]>();
+for (const tag of allTags) {
+    const first = tag.charAt(0);
+    const group = /[A-Z]/.test(first) || /[a-z]/.test(first) ? first : 'Other';
+    groupedTags.set(group, [...(groupedTags.get(group) ?? []), tag]);
+}
+const groupRank = (group: string) => (group === 'Other' ? 2 : /[A-Z]/.test(group) ? 0 : 1);
+const tagGroups = [...groupedTags.entries()]
+    .sort(([a], [b]) => groupRank(a) - groupRank(b) || a.localeCompare(b))
+    .map(([label, tags]) => [label, tags.sort((a, b) => a.localeCompare(b))] as const);
 ---
 
 <Layout title="Blogs">
@@ -48,11 +60,54 @@ const blogs = (await getCollection('blogs'))
                 <div class="date_months" id="date_months"></div>
             </div>
         </div>
+        <div class="date_field tag_field" id="tag_field">
+            <button
+                type="button"
+                class="date_trigger text_label_thin tag_trigger"
+                id="tag_trigger"
+                aria-haspopup="dialog"
+                aria-expanded="false"
+                aria-controls="tag_panel"
+            >
+                <span class="tag_value" id="tag_value">所有标签</span>
+            </button>
+            <button
+                type="button"
+                class="btn_circle btn_circle_thin date_clear"
+                id="tag_clear"
+                aria-label="清空标签筛选"
+                hidden
+            >
+                <Icon name="lucide:x" />
+            </button>
+            <div class="date_panel tag_panel" id="tag_panel" role="dialog" aria-label="选择标签" hidden>
+                <button
+                    type="button"
+                    class="btn_circle btn_circle_ultrathin date_close"
+                    id="tag_close"
+                    aria-label="关闭标签筛选"
+                >
+                    <Icon name="lucide:x" />
+                </button>
+                <div class="tag_groups" id="tag_groups">
+                    {tagGroups.map(([label, tags]) => (
+                        <section class="tag_group">
+                            <h3 class="tag_group_title">{label}</h3>
+                            <div class="tag_group_items">
+                                {tags.map((tag) => (
+                                    <button type="button" class="tag tag_option" data-tag={tag}>{tag}</button>
+                                ))}
+                            </div>
+                        </section>
+                    ))}
+                </div>
+            </div>
+        </div>
     </div>
 
     <div class="lists_column brace">
         {blogs.map((blog) => (
-            <a class="card" href={`/blogs/${blog.id}/`} data-date={blog.data.date.toLocaleDateString('en-CA')}>
+            <a class="card" href={`/blogs/${blog.id}/`} data-date={blog.data.date.toLocaleDateString('en-CA')} data-tags={JSON.stringify(blog.data.tags ?? [])}>
                 <maintitle>{blog.data.title}</maintitle>
                 <div class="lists_row brace">
                     <span class="text_label_thin textcolor_tag">
@@ -89,6 +144,7 @@ const blogs = (await getCollection('blogs'))
 
     let dateFrom = '';
     let dateTo = '';
+    const selectedTags = new Set<string>();
     let filteredCards = allCards;
     let current = 0;
 
@@ -97,6 +153,10 @@ const blogs = (await getCollection('blogs'))
             const d = card.dataset.date ?? '';
             if (dateFrom && d < dateFrom) return false;
             if (dateTo && d > dateTo) return false;
+            if (selectedTags.size > 0) {
+                const cardTags = JSON.parse(card.dataset.tags ?? '[]') as string[];
+                if (!cardTags.some((tag) => selectedTags.has(tag))) return false;
+            }
             return true;
         });
         current = 0;
@@ -149,6 +209,14 @@ const blogs = (await getCollection('blogs'))
     const datePanel   = document.getElementById('date_panel')!;
     const dateClose   = document.getElementById('date_close') as HTMLButtonElement;
     const dateMonths  = document.getElementById('date_months')!;
+
+    const tagField   = document.getElementById('tag_field')!;
+    const tagTrigger = document.getElementById('tag_trigger')!;
+    const tagValue   = document.getElementById('tag_value')!;
+    const tagClear   = document.getElementById('tag_clear') as HTMLButtonElement;
+    const tagPanel   = document.getElementById('tag_panel')!;
+    const tagClose   = document.getElementById('tag_close') as HTMLButtonElement;
+    const tagGroups  = document.getElementById('tag_groups')!;
 
     const today = new Date();
     today.setHours(0, 0, 0, 0);
@@ -287,10 +355,10 @@ const blogs = (await getCollection('blogs'))
         renderCalendars();
     }
 
-    function positionPanel() {
-        datePanel.style.left = '0px';
-        const fieldRect = dateField.getBoundingClientRect();
-        const panelRect = datePanel.getBoundingClientRect();
+    function positionPanel(field: HTMLElement, panel: HTMLElement) {
+        panel.style.left = '0px';
+        const fieldRect = field.getBoundingClientRect();
+        const panelRect = panel.getBoundingClientRect();
         const margin = 16;
         let shift = 0;
         if (panelRect.right > window.innerWidth - margin) {
@@ -299,12 +367,13 @@ const blogs = (await getCollection('blogs'))
         if (fieldRect.left + shift < margin) {
             shift = margin - fieldRect.left;
         }
-        datePanel.style.left = `${shift}px`;
+        panel.style.left = `${shift}px`;
     }
 
     let closeTimer: number | undefined;
 
     function openPanel() {
+        if (!tagPanel.hidden) closeTagPanel();
         if (closeTimer !== undefined) {
             clearTimeout(closeTimer);
             closeTimer = undefined;
@@ -313,14 +382,15 @@ const blogs = (await getCollection('blogs'))
         datePanel.hidden = false;
         dateTrigger.setAttribute('aria-expanded', 'true');
         renderCalendars();
-        positionPanel();
+        positionPanel(dateField, datePanel);
         datePanel.classList.remove('is_open');
         void datePanel.offsetWidth;
         datePanel.classList.add('is_open');
     }
 
     window.addEventListener('resize', () => {
-        if (!datePanel.hidden) positionPanel();
+        if (!datePanel.hidden) positionPanel(dateField, datePanel);
+        if (!tagPanel.hidden) positionPanel(tagField, tagPanel);
     });
 
     function closePanel() {
@@ -352,6 +422,90 @@ const blogs = (await getCollection('blogs'))
         if (!datePanel.hidden) renderCalendars();
     });
 
+    function updateTagTriggerUI() {
+        tagValue.replaceChildren();
+        const selected = [...selectedTags].sort((a, b) => a.localeCompare(b));
+        tagField.classList.toggle('has_selection', selected.length > 0);
+        if (selected.length === 0) {
+            tagValue.textContent = '所有标签';
+            tagClear.hidden = true;
+            return;
+        }
+        tagClear.hidden = false;
+        for (const tag of selected.slice(0, 2)) {
+            const chip = document.createElement('span');
+            chip.className = 'tag tag_small';
+            chip.textContent = tag;
+            tagValue.appendChild(chip);
+        }
+        if (selected.length > 2) {
+            const more = document.createElement('span');
+            more.className = 'tag_more';
+            more.textContent = '...';
+            more.setAttribute('aria-hidden', 'true');
+            tagValue.appendChild(more);
+        }
+    }
+
+    let tagCloseTimer: number | undefined;
+
+    function openTagPanel() {
+        if (!datePanel.hidden) closePanel();
+        if (tagCloseTimer !== undefined) {
+            clearTimeout(tagCloseTimer);
+            tagCloseTimer = undefined;
+        }
+        tagPanel.classList.remove('is_closing');
+        tagPanel.hidden = false;
+        tagTrigger.setAttribute('aria-expanded', 'true');
+        positionPanel(tagField, tagPanel);
+        tagPanel.classList.remove('is_open');
+        void tagPanel.offsetWidth;
+        tagPanel.classList.add('is_open');
+    }
+
+    function closeTagPanel() {
+        if (tagPanel.hidden || tagPanel.classList.contains('is_closing')) return;
+        tagPanel.classList.remove('is_open');
+        tagPanel.classList.add('is_closing');
+        tagTrigger.setAttribute('aria-expanded', 'false');
+        tagCloseTimer = window.setTimeout(() => {
+            tagPanel.hidden = true;
+            tagPanel.classList.remove('is_closing');
+            tagCloseTimer = undefined;
+        }, 250);
+    }
+
+    tagTrigger.addEventListener('click', () => {
+        if (tagPanel.hidden || tagPanel.classList.contains('is_closing')) openTagPanel();
+        else closeTagPanel();
+    });
+
+    tagClose.addEventListener('click', closeTagPanel);
+
+    tagClear.addEventListener('click', () => {
+        selectedTags.clear();
+        tagGroups.querySelectorAll<HTMLButtonElement>('.tag_option.active').forEach((b) => b.classList.remove('active'));
+        updateTagTriggerUI();
+        applyFilter();
+    });
+
+    tagGroups.addEventListener('click', (e) => {
+        const btn = (e.target as HTMLElement).closest<HTMLButtonElement>('.tag_option');
+        if (!btn) return;
+        const tag = btn.dataset.tag;
+        if (!tag) return;
+        if (selectedTags.has(tag)) {
+            selectedTags.delete(tag);
+            btn.classList.remove('active');
+        } else {
+            selectedTags.add(tag);
+            btn.classList.add('active');
+        }
+        updateTagTriggerUI();
+        applyFilter();
+    });
+
     dateMonths.addEventListener('click', (e) => {
         const target = (e.target as HTMLElement).closest<HTMLElement>('[data-nav], .day');
         if (!target) return;
@@ -369,15 +523,19 @@ const blogs = (await getCollection('blogs'))
     });
 
     document.addEventListener('click', (e) => {
-        if (datePanel.hidden) return;
-        if (!e.composedPath().includes(dateField)) closePanel();
+        const path = e.composedPath();
+        if (!datePanel.hidden && !path.includes(dateField)) closePanel();
+        if (!tagPanel.hidden && !path.includes(tagField)) closeTagPanel();
     });
 
     document.addEventListener('keydown', (e) => {
-        if (e.key === 'Escape' && !datePanel.hidden) closePanel();
+        if (e.key !== 'Escape') return;
+        if (!datePanel.hidden) closePanel();
+        if (!tagPanel.hidden) closeTagPanel();
     });
 
     updateTriggerUI();
+    updateTagTriggerUI();
     renderPagination();
 </script>
 
@@ -469,7 +627,8 @@ const blogs = (await getCollection('blogs'))
         padding: 1.2rem;
         background: var(--foreground);
         border: 1px solid rgb(36, 50, 62);
-        border-radius: var(--radius);
+        border-radius: var(--radius_surface);
+        corner-shape: var(--corner_shape);
         box-shadow: 0 12px 32px rgba(0, 0, 0, 0.4);
         max-width: calc(100vw - 2rem);
     }
@@ -521,6 +680,62 @@ const blogs = (await getCollection('blogs'))
         display: inline-flex;
         align-items: center;
         justify-content: center;
+    }
+
+    .tag_field.has_selection {
+        padding-left: calc(0.2rem - 1px);
+    }
+    .tag_value {
+        display: inline-flex;
+        align-items: center;
+        gap: 0.25rem;
+    }
+    .tag_field :global(.tag_more) {
+        color: var(--text_tag);
+        font-size: 0.7rem;
+        line-height: 1;
+        letter-spacing: 0.05em;
+    }
+
+    .tag_panel {
+        min-width: 14rem;
+    }
+    .tag_groups {
+        display: flex;
+        flex-direction: column;
+        gap: 1rem;
+        margin-top: 1.5rem;
+        max-height: min(20rem, 55vh);
+        overflow-y: auto;
+        padding-right: 0.25rem;
+    }
+    .tag_group {
+        display: flex;
+        flex-direction: column;
+        gap: 0.5rem;
+    }
+    .tag_group_title {
+        margin: 0;
+    }
+    .tag_group_items {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 0.4rem;
+    }
+    .tag_option {
+        cursor: pointer;
+        font-family: inherit;
+        line-height: 1.2;
+        transition: color 0.2s ease, border-color 0.2s ease, background 0.2s ease;
+    }
+    .tag_option:hover {
+        border-color: var(--brand);
+        color: var(--brand);
+    }
+    .tag_option.active {
+        border-color: var(--brand);
+        color: var(--brand);
+        background: color-mix(in srgb, var(--brand) 15%, transparent);
     }
 
     .date_months {
@@ -674,7 +889,8 @@ const blogs = (await getCollection('blogs'))
         display: block;
         padding: 1.2rem;
         background: var(--foreground);
-        border-radius: var(--radius);
+        border-radius: var(--radius_surface);
+        corner-shape: var(--corner_shape);
         border: 1px solid transparent;
 
         transition: border-color 0.2s ease;
