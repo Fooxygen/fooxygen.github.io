@@ -127,7 +127,11 @@ const profileUrl = `https://github.com/${username}`;
             const col = Math.floor((leadingPad + idx) / 7);
             const isFirstOfMonth = dt.getUTCDate() === 1;
             const isInitial = idx === 0 && dt.getUTCDate() <= 14;
-            if ((isFirstOfMonth || isInitial) && col - lastCol >= 3) {
+            if (
+                monthPositions.length < 12 &&
+                (isFirstOfMonth || isInitial) &&
+                col - lastCol >= 3
+            ) {
                 monthPositions.push({
                     label: MONTHS[dt.getUTCMonth()],
                     col,
@@ -138,7 +142,7 @@ const profileUrl = `https://github.com/${username}`;
 
         const monthRow = document.createElement('div');
         monthRow.className = 'months-row';
-        monthRow.style.gridTemplateColumns = `repeat(${totalWeeks}, minmax(10px, 1fr))`;
+        monthRow.style.gridTemplateColumns = `repeat(${totalWeeks}, minmax(0, 1fr))`;
         for (const { label, col } of monthPositions) {
             const span = document.createElement('span');
             span.className = 'month-label';
@@ -166,7 +170,7 @@ const profileUrl = `https://github.com/${username}`;
 
         const grid = document.createElement('div');
         grid.className = 'cells-grid';
-        grid.style.gridTemplateColumns = `repeat(${totalWeeks}, minmax(10px, 1fr))`;
+        grid.style.gridTemplateColumns = `repeat(${totalWeeks}, minmax(0, 1fr))`;
 
         for (let i = 0; i < leadingPad; i++) {
             const pad = document.createElement('span');
@@ -311,12 +315,7 @@ const profileUrl = `https://github.com/${username}`;
 
     .chart-scroll {
         width: 100%;
-        overflow-x: auto;
-        padding-bottom: 0.25rem;
-    }
-
-    .chart-canvas {
-        min-width: 660px;
+        overflow: hidden;
     }
 
     .chart-skeleton {
